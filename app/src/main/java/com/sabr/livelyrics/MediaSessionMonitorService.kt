@@ -8,6 +8,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -33,8 +34,13 @@ class MediaSessionMonitorService : NotificationListenerService() {
                 return
             }
             val meta = controller.metadata
-            val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
-            val artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.trim().orEmpty()
+            val title = (meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
+                ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                ?: meta?.description?.title?.toString())?.trim().orEmpty()
+            val artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+                ?: meta?.description?.subtitle?.toString())?.trim().orEmpty()
+            Log.d("LiveLyrics", "Track: title='$title' artist='$artist' state=${controller.playbackState?.state}")
             if (title.isBlank()) return
             val state = controller.playbackState
             _currentTrack.value = TrackInfo(

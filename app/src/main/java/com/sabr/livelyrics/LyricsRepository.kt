@@ -1,5 +1,6 @@
 package com.sabr.livelyrics
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -102,8 +103,16 @@ object LyricsRepository {
             if ((bestSynced?.first ?: 0) >= 2) break
         }
 
-        bestSynced?.let { return@withContext LrcParser.parse(it.second) }
-        bestPlain?.let { (_, p, d) -> LrcParser.fromPlain(p, d) } ?: emptyList()
+        bestSynced?.let {
+            Log.d("LiveLyrics", "Found synced lyrics score=${it.first} len=${it.second.length}")
+            return@withContext LrcParser.parse(it.second)
+        }
+        bestPlain?.let { (_, p, d) ->
+            Log.d("LiveLyrics", "Found plain lyrics len=${p.length}")
+            return@withContext LrcParser.fromPlain(p, d)
+        }
+        Log.d("LiveLyrics", "No lyrics found for '$title' / '$artist'")
+        return@withContext emptyList()
     }
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
