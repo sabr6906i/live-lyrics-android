@@ -38,9 +38,16 @@ object LyricsRepository {
             setRequestProperty("User-Agent", "LiveLyricsAndroid/1.0")
         }
         return try {
-            if (conn.responseCode in 200..299) {
+            val code = conn.responseCode
+            if (code in 200..299) {
                 conn.inputStream.bufferedReader().use { it.readText() }
-            } else null
+            } else {
+                Log.d("LiveLyrics", "HTTP $code for $urlStr")
+                null
+            }
+        } catch (e: Exception) {
+            Log.d("LiveLyrics", "HTTP error for $urlStr: ${e.message}")
+            null
         } finally {
             conn.disconnect()
         }

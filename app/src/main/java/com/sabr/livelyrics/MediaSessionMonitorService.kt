@@ -40,7 +40,10 @@ class MediaSessionMonitorService : NotificationListenerService() {
             val artist = (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
                 ?: meta?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
                 ?: meta?.description?.subtitle?.toString())?.trim().orEmpty()
-            Log.d("LiveLyrics", "Track: title='$title' artist='$artist' state=${controller.playbackState?.state}")
+            val prev = _currentTrack.value
+            if (prev?.title != title || prev.artist != artist) {
+                Log.d("LiveLyrics", "Track changed: title='$title' artist='$artist' state=${controller.playbackState?.state}")
+            }
             if (title.isBlank()) return
             val state = controller.playbackState
             _currentTrack.value = TrackInfo(
