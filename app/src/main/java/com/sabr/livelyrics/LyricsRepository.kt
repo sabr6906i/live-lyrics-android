@@ -42,10 +42,27 @@ object LyricsRepository {
         }
     }
 
+    private fun scriptScore(text: String): Int = when {
+        text.none { it.code > 127 } -> 3
+        text.any { it in '\u0900'..'\u0a7f' } -> 2
+        else -> 1
+    }
+
     suspend fun fetchLyrics(title: String, artist: String): List<LyricLine> = withContext(Dispatchers.IO) {
         val cleanedTitle = cleanTitle(title)
         val primary = primaryArtist(artist)
-        var plainFallback: Pair<String, Double>? = null
+        var bestSynced: Pair<Int, String>? = null
+        var bestPlain: Triple<Int, String, Double>? = null
+
+        fun considerSynced(raw: String) {
+            val sc = scriptScore(raw)
+            if (bestSynced == null || sc > bestSynced!!.first) bestSynced = sc to raw
+        }
+
+        fun considerPlain(raw: String, dur: Double) {
+            val sc = scriptScore(raw)
+            if (bestPlain == null || sc > bestPlain!!.first) bestPlain = Triple(sc, raw, dur)
+        }
 
         for ((t, a) in listOf(title to artist, cleanedTitle to primary).distinct()) {
             if (t.isBlank()) continue
@@ -53,10 +70,10 @@ object LyricsRepository {
             val body = runCatching { httpGet(url) }.getOrNull() ?: continue
             val obj = runCatching { JSONObject(body) }.getOrNull() ?: continue
             val synced = obj.optString("syncedLyrics", "")
-            if (synced.isNotBlank()) return@withContext LrcParser.parse(synced)
-            val plain = obj.optString("plainLyrics", "")
-            if (plain.isNotBlank() && plainFallback == null) {
-                plainFallback = plain to obj.optDouble("duration", 210.0)
+            if (synced.isNotBlank()) considerSynced(synced)
+            else {
+                val plain = obj.optString("plainLyrics", "")
+                if (plain.isNotBlank()) considerPlain(plain, obj.optDouble("duration", 210.0))
             }
         }
 
@@ -71,15 +88,17 @@ object LyricsRepository {
                 if (!artistMatches(candArtist, primary, artist)) continue
 
                 val synced = item.optString("syncedLyrics", "")
-                if (synced.isNotBlank()) return@withContext LrcParser.parse(synced)
-                val plain = item.optString("plainLyrics", "")
-                if (plain.isNotBlank() && plainFallback == null) {
-                    plainFallback = plain to item.optDouble("duration", 210.0)
+                if (synced.isNotBlank()) considerSynced(synced)
+                else {
+                    val plain = item.optString("plainLyrics", "")
+                    if (plain.isNotBlank()) considerPlain(plain, item.optDouble("duration", 210.0))
                 }
             }
+            if ((bestSynced?.first ?: 0) >= 2) break
         }
 
-        plainFallback?.let { (p, d) -> LrcParser.fromPlain(p, d) } ?: emptyList()
+        bestSynced?.let { return@withContext LrcParser.parse(it.second) }
+        bestPlain?.let { (_, p, d) -> LrcParser.fromPlain(p, d) } ?: emptyList()
     }
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
