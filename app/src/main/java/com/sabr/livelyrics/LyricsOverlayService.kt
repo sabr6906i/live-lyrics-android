@@ -41,6 +41,7 @@ class LyricsOverlayService : Service() {
         @Volatile var isRunning: Boolean = false
         @Volatile var uniformMode: Boolean = false
         @Volatile var offsetMs: Long = 0L
+        @Volatile var lastDebug: String = "Idle"
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -135,7 +136,9 @@ class LyricsOverlayService : Service() {
                         currentLyrics = emptyList()
                         lastIdx = -2
                         showStatus("Fetching lyrics for ${track.title}...")
+                        lastDebug = "Fetching: ${track.title} | ${track.artist}"
                         currentLyrics = LyricsRepository.fetchLyrics(track.title, track.artist)
+                        lastDebug = "Track: ${track.title} | ${track.artist} -> ${currentLyrics.size} lines"
                         if (currentLyrics.isEmpty()) {
                             showStatus("No lyrics found")
                         }

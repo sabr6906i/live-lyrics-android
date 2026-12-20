@@ -158,5 +158,6 @@ private fun LiveLyricsControlScreen(
         }
 
         Text("Current sync offset: ${offsetMs / 1000.0}s", style = MaterialTheme.typography.bodySmall)
+        Text("Status: ${LyricsOverlayService.lastDebug}", style = MaterialTheme.typography.bodySmall)
     }
 }

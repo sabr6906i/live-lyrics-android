@@ -42,11 +42,11 @@ object LyricsRepository {
             if (code in 200..299) {
                 conn.inputStream.bufferedReader().use { it.readText() }
             } else {
-                Log.d("LiveLyrics", "HTTP $code for $urlStr")
+                Log.e("LiveLyrics", "HTTP $code for $urlStr")
                 null
             }
         } catch (e: Exception) {
-            Log.d("LiveLyrics", "HTTP error for $urlStr: ${e.message}")
+            Log.e("LiveLyrics", "HTTP error for $urlStr: ${e.javaClass.simpleName}: ${e.message}")
             null
         } finally {
             conn.disconnect()
