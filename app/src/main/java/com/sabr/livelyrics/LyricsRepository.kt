@@ -80,9 +80,9 @@ object LyricsRepository {
             val url = "https://lrclib.net/api/get?track_name=${enc(t)}&artist_name=${enc(a)}"
             val body = runCatching { httpGet(url) }.getOrNull() ?: continue
             val obj = runCatching { JSONObject(body) }.getOrNull() ?: continue
-            val synced = obj.optString("syncedLyrics", "")
+            val synced = if (!obj.isNull("syncedLyrics")) obj.optString("syncedLyrics", "") else ""
             if (synced.isNotBlank()) considerSynced(synced)
-            else {
+            else if (!obj.isNull("plainLyrics")) {
                 val plain = obj.optString("plainLyrics", "")
                 if (plain.isNotBlank()) considerPlain(plain, obj.optDouble("duration", 210.0))
             }
@@ -100,9 +100,9 @@ object LyricsRepository {
                 val exactTitleMatch = candTrack.equals(cleanedTitle, ignoreCase = true) && cleanedTitle.contains(" ")
                 if (!artistMatches(candArtist, primary, artist) && !exactTitleMatch) continue
 
-                val synced = item.optString("syncedLyrics", "")
+                val synced = if (!item.isNull("syncedLyrics")) item.optString("syncedLyrics", "") else ""
                 if (synced.isNotBlank()) considerSynced(synced)
-                else {
+                else if (!item.isNull("plainLyrics")) {
                     val plain = item.optString("plainLyrics", "")
                     if (plain.isNotBlank()) considerPlain(plain, item.optDouble("duration", 210.0))
                 }
