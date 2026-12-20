@@ -10,7 +10,8 @@ import java.net.URLEncoder
 
 object LyricsRepository {
     private fun primaryArtist(artist: String): String =
-        artist.split(Regex("""\s*(?:,|&|feat\.?|ft\.?|x)\s*""", RegexOption.IGNORE_CASE), limit = 2)
+        artist.replace(Regex("""\s*-\s*Topic$""", RegexOption.IGNORE_CASE), "")
+            .split(Regex("""\s*(?:,|&|feat\.?|ft\.?|x)\s*""", RegexOption.IGNORE_CASE), limit = 2)
             .firstOrNull()?.trim().orEmpty()
 
     private fun cleanTitle(title: String): String =
@@ -24,7 +25,9 @@ object LyricsRepository {
         val c = candidateArtist.lowercase()
         val p = expectedPrimary.lowercase()
         val f = expectedFull.lowercase()
-        return c.contains(p) || p.contains(c) || f.contains(c)
+        if (c.contains(p) || p.contains(c) || f.contains(c)) return true
+        val pWords = p.split(Regex("\\s+")).filter { it.length >= 3 }
+        return pWords.any { c.contains(it) }
     }
 
     private fun httpGet(urlStr: String): String? {
@@ -85,7 +88,9 @@ object LyricsRepository {
             for (i in 0 until arr.length()) {
                 val item = arr.optJSONObject(i) ?: continue
                 val candArtist = item.optString("artistName", "")
-                if (!artistMatches(candArtist, primary, artist)) continue
+                val candTrack = item.optString("trackName", "")
+                val exactTitleMatch = candTrack.equals(cleanedTitle, ignoreCase = true) && cleanedTitle.contains(" ")
+                if (!artistMatches(candArtist, primary, artist) && !exactTitleMatch) continue
 
                 val synced = item.optString("syncedLyrics", "")
                 if (synced.isNotBlank()) considerSynced(synced)
