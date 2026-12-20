@@ -25,6 +25,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -41,7 +43,7 @@ class LyricsOverlayService : Service() {
         @Volatile var isRunning: Boolean = false
         @Volatile var uniformMode: Boolean = false
         @Volatile var offsetMs: Long = 0L
-        @Volatile var lastDebug: String = "Idle"
+        val lastDebug = MutableStateFlow("Idle")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -136,9 +138,11 @@ class LyricsOverlayService : Service() {
                         currentLyrics = emptyList()
                         lastIdx = -2
                         showStatus("Fetching lyrics for ${track.title}...")
-                        lastDebug = "Fetching: ${track.title} | ${track.artist}"
+                        lastDebug.value = "Fetching: ${track.title} | ${track.artist}"
+                        android.util.Log.e("LiveLyrics", lastDebug.value)
                         currentLyrics = LyricsRepository.fetchLyrics(track.title, track.artist)
-                        lastDebug = "Track: ${track.title} | ${track.artist} -> ${currentLyrics.size} lines"
+                        lastDebug.value = "Track: ${track.title} | ${track.artist} -> ${currentLyrics.size} lines"
+                        android.util.Log.e("LiveLyrics", lastDebug.value)
                         if (currentLyrics.isEmpty()) {
                             showStatus("No lyrics found")
                         }
@@ -156,6 +160,7 @@ class LyricsOverlayService : Service() {
                         }
                     }
                 } else {
+                    lastDebug.value = "No active track"
                     showStatus("Play music to show live lyrics")
                 }
                 delay(200)

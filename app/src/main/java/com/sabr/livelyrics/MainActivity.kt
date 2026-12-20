@@ -89,6 +89,7 @@ private fun LiveLyricsControlScreen(
     var running by remember { mutableStateOf(LyricsOverlayService.isRunning) }
     var uniform by remember { mutableStateOf(LyricsOverlayService.uniformMode) }
     var offsetMs by remember { mutableStateOf(LyricsOverlayService.offsetMs) }
+    val statusText by LyricsOverlayService.lastDebug.collectAsState()
 
     Column(
         modifier = Modifier
@@ -158,6 +159,6 @@ private fun LiveLyricsControlScreen(
         }
 
         Text("Current sync offset: ${offsetMs / 1000.0}s", style = MaterialTheme.typography.bodySmall)
-        Text("Status: ${LyricsOverlayService.lastDebug}", style = MaterialTheme.typography.bodySmall)
+        Text("Status: $statusText", style = MaterialTheme.typography.bodySmall)
     }
 }
