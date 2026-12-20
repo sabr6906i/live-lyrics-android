@@ -27,7 +27,11 @@
         <service
             android:name=".LyricsOverlayService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|mediaProjection" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating live lyrics overlay" />
+        </service>
 
         <service
             android:name=".MediaSessionMonitorService"

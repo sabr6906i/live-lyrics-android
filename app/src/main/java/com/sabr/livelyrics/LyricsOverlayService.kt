@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
 import android.util.TypedValue
@@ -73,7 +75,11 @@ class LyricsOverlayService : Service() {
             }
         }
 
-        startForeground(101, buildNotification())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(101, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(101, buildNotification())
+        }
         isRunning = true
         ensureOverlayView()
         startSyncLoop()
